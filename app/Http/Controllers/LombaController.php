@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lomba;
 use App\Models\Rt;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,9 +30,7 @@ class LombaController extends Controller
     public function create(): View
     {
         return view('panitia.lomba.create', [
-            'rts' => Rt::whereKey(Auth::user()->rt_id)
-                ->where('aktif', true)
-                ->get(),
+            'rts' => $this->availableRts(),
         ]);
     }
 
@@ -74,9 +73,7 @@ class LombaController extends Controller
 
         return view('panitia.lomba.edit', [
             'lomba' => $lomba->load('rts'),
-            'rts' => Rt::whereKey(Auth::user()->rt_id)
-                ->where('aktif', true)
-                ->get(),
+            'rts' => $this->availableRts(),
         ]);
     }
 
@@ -160,6 +157,16 @@ class LombaController extends Controller
                 ->all(),
         ]);
 
+        $rtIdRules = [
+            'exclude_unless:cakupan,rt',
+            'required',
+            'integer',
+            Rule::exists('rts', 'id')->where('aktif', true),
+        ];
+        if (! Auth::user()->isRw()) {
+            $rtIdRules[] = Rule::in([Auth::user()->rt_id]);
+        }
+
         return $request->validate([
             'nama' => ['required', 'string', 'max:200'],
             'tagline' => ['nullable', 'string', 'max:255'],
@@ -169,17 +176,22 @@ class LombaController extends Controller
             'buka_pendaftaran' => ['nullable', 'date'],
             'batas_pendaftaran' => ['required', 'date', 'after_or_equal:buka_pendaftaran'],
             'cakupan' => ['required', 'in:semua,rt'],
-            'rt_id' => [
-                'exclude_unless:cakupan,rt',
-                'required',
-                'integer',
-                Rule::exists('rts', 'id')->where('aktif', true),
-                Rule::in([Auth::user()->rt_id]),
-            ],
+            'rt_id' => $rtIdRules,
             'ketentuan' => ['nullable', 'array'],
             'ketentuan.*' => ['string', 'max:1000'],
             'status' => ['required', 'in:aktif,draft,selesai'],
         ]);
+    }
+
+    private function availableRts(): Collection
+    {
+        $query = Rt::query()->where('aktif', true);
+
+        if (! Auth::user()->isRw()) {
+            $query->whereKey(Auth::user()->rt_id);
+        }
+
+        return $query->orderBy('nama')->get();
     }
 
     private function storeCover(Request $request): ?string

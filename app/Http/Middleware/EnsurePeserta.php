@@ -11,11 +11,23 @@ class EnsurePeserta
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::check() && Auth::user()?->isPeserta()) {
+        $user = Auth::user();
+
+        if ($user && ! $user->aktif) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'Akun ini sudah dinonaktifkan.',
+            ]);
+        }
+
+        if ($user?->isPeserta()) {
             return $next($request);
         }
 
-        if (Auth::check() && Auth::user()?->isPanitia()) {
+        if ($user?->hasPanitiaAccess()) {
             return redirect()->route('panitia.dashboard');
         }
 

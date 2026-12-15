@@ -77,7 +77,7 @@ class PublicController extends Controller
         $user = Auth::user();
         abort_unless(
             $karya->status === Karya::STATUS_DIVERIFIKASI
-                || ($user && ($user->id === $karya->user_id || $user->isPanitia())),
+                || ($user && ($user->id === $karya->user_id || $user->hasPanitiaAccess())),
             404,
         );
 

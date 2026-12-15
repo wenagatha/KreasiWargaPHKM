@@ -129,6 +129,195 @@ class KreasiWargaTest extends TestCase
         $this->actingAs($panitia)->get('/beranda')->assertRedirect(route('panitia.dashboard'));
     }
 
+    public function test_rw_can_use_panitia_dashboard_but_is_redirected_from_participant_pages(): void
+    {
+        $rw = User::factory()->rw()->create();
+
+        $this->actingAs($rw)
+            ->get(route('panitia.dashboard'))
+            ->assertOk()
+            ->assertSee('Pengurus RW')
+            ->assertSee(route('panitia.staff.index'), false);
+
+        $this->get(route('beranda'))
+            ->assertRedirect(route('panitia.dashboard'));
+    }
+
+    public function test_rw_can_create_edit_and_deactivate_panitia_for_any_rt(): void
+    {
+        $rw = User::factory()->rw()->create();
+        $firstRt = Rt::create(['nama' => 'RT Pertama', 'kode' => 'RT-P', 'aktif' => true]);
+        $secondRt = Rt::create(['nama' => 'RT Kedua', 'kode' => 'RT-K', 'aktif' => true]);
+
+        $this->actingAs($rw)
+            ->get(route('panitia.staff.index'))
+            ->assertOk()
+            ->assertSee('Kelola panitia')
+            ->assertSee(route('panitia.staff.create'), false);
+
+        $this->get(route('panitia.staff.create'))
+            ->assertOk()
+            ->assertSee('Tambah panitia')
+            ->assertSee('RT penugasan');
+
+        $this->post(route('panitia.staff.store'), [
+            'name' => 'Panitia Baru',
+            'email' => 'panitia.baru@example.com',
+            'password' => 'temporary123',
+            'password_confirmation' => 'temporary123',
+            'rt_id' => $secondRt->id,
+            'role' => User::ROLE_RW,
+        ])->assertRedirect(route('panitia.staff.index'));
+
+        $panitia = User::where('email', 'panitia.baru@example.com')->firstOrFail();
+        $this->assertSame(User::ROLE_PANITIA, $panitia->role);
+        $this->assertSame($secondRt->id, $panitia->rt_id);
+        $this->assertTrue($panitia->aktif);
+
+        $this->get(route('panitia.staff.edit', $panitia))
+            ->assertOk()
+            ->assertSee('Edit panitia');
+
+        $this->put(route('panitia.staff.update', $panitia), [
+            'name' => 'Panitia Diperbarui',
+            'email' => 'panitia.baru@example.com',
+            'rt_id' => $firstRt->id,
+        ])->assertRedirect(route('panitia.staff.index'));
+
+        $panitia->refresh();
+        $this->assertSame('Panitia Diperbarui', $panitia->name);
+        $this->assertSame($firstRt->id, $panitia->rt_id);
+
+        $this->patch(route('panitia.staff.toggle-status', $panitia))
+            ->assertRedirect(route('panitia.staff.index'));
+
+        $panitia->refresh();
+        $this->assertFalse($panitia->aktif);
+
+        $this->actingAs($panitia)
+            ->get(route('panitia.dashboard'))
+            ->assertRedirect(route('login'));
+
+        $this->post(route('login.submit'), [
+            'email' => 'panitia.baru@example.com',
+            'password' => 'temporary123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_rw_can_add_custom_rt_to_database_when_creating_or_editing_panitia(): void
+    {
+        $rw = User::factory()->rw()->create();
+
+        $this->actingAs($rw)
+            ->get(route('panitia.staff.create'))
+            ->assertOk()
+            ->assertSee('Masukkan RT lainnya')
+            ->assertSee('Kode RT')
+            ->assertDontSee('Nama RT baru');
+
+        $this->post(route('panitia.staff.store'), [
+            'name' => 'Panitia RT Kustom',
+            'email' => 'panitia.rt.kustom@example.com',
+            'password' => 'temporary123',
+            'password_confirmation' => 'temporary123',
+            'rt_id' => 'custom',
+            'rt_baru_kode' => 'rt-90',
+        ])->assertRedirect(route('panitia.staff.index'));
+
+        $panitia = User::where('email', 'panitia.rt.kustom@example.com')->firstOrFail();
+        $rtKustom = Rt::where('kode', 'RT-90')->firstOrFail();
+        $this->assertSame('RT-90', $rtKustom->nama);
+        $this->assertSame($rtKustom->id, $panitia->rt_id);
+
+        $this->get(route('panitia.staff.create'))
+            ->assertOk()
+            ->assertSee('RT-90');
+
+        $this->get(route('panitia.staff.edit', $panitia))
+            ->assertOk()
+            ->assertSee('Masukkan RT lainnya');
+
+        $this->put(route('panitia.staff.update', $panitia), [
+            'name' => 'Panitia RT Kustom',
+            'email' => 'panitia.rt.kustom@example.com',
+            'rt_id' => 'custom',
+            'rt_baru_kode' => 'rt-91',
+        ])->assertRedirect(route('panitia.staff.index'));
+
+        $panitia->refresh();
+        $rtBaru = Rt::where('kode', 'RT-91')->firstOrFail();
+        $this->assertSame($rtBaru->id, $panitia->rt_id);
+
+        $this->post(route('panitia.staff.store'), [
+            'name' => 'Panitia Duplikat',
+            'email' => 'panitia.duplikat@example.com',
+            'password' => 'temporary123',
+            'password_confirmation' => 'temporary123',
+            'rt_id' => 'custom',
+            'rt_baru_kode' => 'rt-90',
+        ])->assertSessionHasErrors('rt_baru_kode');
+
+        $this->assertDatabaseMissing('users', ['email' => 'panitia.duplikat@example.com']);
+    }
+
+    public function test_panitia_cannot_manage_other_panitia_accounts(): void
+    {
+        $panitia = User::factory()->panitia()->create();
+
+        $this->actingAs($panitia)
+            ->get(route('panitia.staff.index'))
+            ->assertForbidden();
+    }
+
+    public function test_rw_can_create_rt_scoped_competitions_for_any_active_rt(): void
+    {
+        $rw = User::factory()->rw()->create();
+        $rt = Rt::create(['nama' => 'RT Pilihan', 'kode' => 'RT-P', 'aktif' => true]);
+        Rt::create(['nama' => 'RT Nonaktif', 'kode' => 'RT-N', 'aktif' => false]);
+
+        $this->actingAs($rw)
+            ->get(route('panitia.lomba.create'))
+            ->assertOk()
+            ->assertSee('RT Pilihan (RT-P)')
+            ->assertDontSee('RT Nonaktif (RT-N)');
+
+        $this->post(route('panitia.lomba.store'), [
+            'nama' => 'Lomba RT Pilihan',
+            'batas_pendaftaran' => now()->addDay()->toDateTimeString(),
+            'cakupan' => 'rt',
+            'rt_id' => $rt->id,
+            'status' => 'aktif',
+        ])->assertRedirect(route('panitia.lomba.index'));
+
+        $lomba = Lomba::where('nama', 'Lomba RT Pilihan')->firstOrFail();
+        $this->assertSame([$rt->id], $lomba->rts->modelKeys());
+    }
+
+    public function test_panitia_remains_limited_to_its_assigned_rt_for_scoped_competitions(): void
+    {
+        $assignedRt = Rt::create(['nama' => 'RT Tugas', 'kode' => 'RT-T', 'aktif' => true]);
+        $otherRt = Rt::create(['nama' => 'RT Lain', 'kode' => 'RT-L', 'aktif' => true]);
+        $panitia = User::factory()->panitia()->create(['rt_id' => $assignedRt->id]);
+
+        $this->actingAs($panitia)
+            ->get(route('panitia.lomba.create'))
+            ->assertOk()
+            ->assertSee('RT Tugas (RT-T)')
+            ->assertDontSee('RT Lain (RT-L)');
+
+        $this->post(route('panitia.lomba.store'), [
+            'nama' => 'Lomba RT Lain',
+            'batas_pendaftaran' => now()->addDay()->toDateTimeString(),
+            'cakupan' => 'rt',
+            'rt_id' => $otherRt->id,
+            'status' => 'aktif',
+        ])->assertSessionHasErrors('rt_id');
+
+        $this->assertDatabaseMissing('lombas', ['nama' => 'Lomba RT Lain']);
+    }
+
     public function test_panitia_dashboard_shows_monitoring_overview_and_latest_works(): void
     {
         $panitia = User::factory()->panitia()->create();

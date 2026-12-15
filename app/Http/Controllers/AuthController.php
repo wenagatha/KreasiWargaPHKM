@@ -16,7 +16,7 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route(Auth::user()->isPanitia() ? 'panitia.dashboard' : 'beranda');
+            return redirect()->route(Auth::user()->hasPanitiaAccess() ? 'panitia.dashboard' : 'beranda');
         }
 
         return view('auth.login', [
@@ -27,7 +27,7 @@ class AuthController extends Controller
     public function showRegister(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route(Auth::user()->isPanitia() ? 'panitia.dashboard' : 'beranda');
+            return redirect()->route(Auth::user()->hasPanitiaAccess() ? 'panitia.dashboard' : 'beranda');
         }
 
         return view('auth.register', [
@@ -57,6 +57,7 @@ class AuthController extends Controller
             'password' => $data['password'],
             'role' => User::ROLE_PESERTA,
             'rt_id' => $data['rt_id'],
+            'aktif' => true,
         ]);
 
         ActivityLog::record($user, 'register', 'Membuat akun peserta dari '.$user->rt->nama.'.');
@@ -76,6 +77,7 @@ class AuthController extends Controller
         if (! Auth::attempt([
             'email' => mb_strtolower(trim($credentials['email'])),
             'password' => $credentials['password'],
+            'aktif' => true,
         ], true)) {
             return back()->withErrors(['email' => 'Email atau kata sandi salah.'])->onlyInput('email');
         }
@@ -84,7 +86,7 @@ class AuthController extends Controller
         ActivityLog::record($user, 'login', 'Masuk ke aplikasi.');
         $request->session()->regenerate();
 
-        return redirect()->route($user->isPanitia() ? 'panitia.dashboard' : 'beranda')
+        return redirect()->route($user->hasPanitiaAccess() ? 'panitia.dashboard' : 'beranda')
             ->with('success', 'Berhasil masuk.');
     }
 

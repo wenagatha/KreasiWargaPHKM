@@ -5,8 +5,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\LombaController;
 use App\Http\Controllers\PanitiaController;
+use App\Http\Controllers\PanitiaManagementController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PublicController;
+use App\Http\Middleware\EnsureRw;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicController::class, 'landing'])->name('home');
@@ -39,6 +41,21 @@ Route::middleware('peserta')->group(function (): void {
 });
 
 Route::prefix('panitia')->name('panitia.')->middleware('panitia')->group(function (): void {
+    Route::middleware(EnsureRw::class)->prefix('kelola-panitia')->name('staff.')->group(function (): void {
+        Route::get('/', [PanitiaManagementController::class, 'index'])->name('index');
+        Route::get('/tambah', [PanitiaManagementController::class, 'create'])->name('create');
+        Route::post('/', [PanitiaManagementController::class, 'store'])->name('store');
+        Route::get('/{panitia}/edit', [PanitiaManagementController::class, 'edit'])
+            ->whereNumber('panitia')
+            ->name('edit');
+        Route::put('/{panitia}', [PanitiaManagementController::class, 'update'])
+            ->whereNumber('panitia')
+            ->name('update');
+        Route::patch('/{panitia}/status', [PanitiaManagementController::class, 'toggleStatus'])
+            ->whereNumber('panitia')
+            ->name('toggle-status');
+    });
+
     Route::get('/lomba', [LombaController::class, 'index'])->name('lomba.index');
     Route::get('/lomba/tambah', [LombaController::class, 'create'])->name('lomba.create');
     Route::post('/lomba', [LombaController::class, 'store'])->name('lomba.store');

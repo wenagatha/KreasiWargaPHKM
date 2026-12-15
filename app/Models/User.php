@@ -18,6 +18,8 @@ class User extends Authenticatable
 
     public const ROLE_PANITIA = 'panitia';
 
+    public const ROLE_RW = 'rw';
+
     protected $fillable = [
         'name',
         'email',
@@ -25,6 +27,7 @@ class User extends Authenticatable
         'role',
         'foto_profil',
         'rt_id',
+        'aktif',
     ];
 
     protected $hidden = [
@@ -37,6 +40,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'aktif' => 'boolean',
         ];
     }
 
@@ -48,6 +52,16 @@ class User extends Authenticatable
     public function isPanitia(): bool
     {
         return $this->role === self::ROLE_PANITIA;
+    }
+
+    public function isRw(): bool
+    {
+        return $this->role === self::ROLE_RW;
+    }
+
+    public function hasPanitiaAccess(): bool
+    {
+        return $this->aktif && ($this->isPanitia() || $this->isRw());
     }
 
     public function karya(): HasOne

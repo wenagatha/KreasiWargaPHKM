@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Jobs\CheckPosterWithDetector;
 use App\Models\Karya;
+use App\Models\Lomba;
 use App\Models\Notifikasi;
+use App\Models\Rt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -163,6 +165,40 @@ class KreasiWargaTest extends TestCase
             ->assertSee('Status Lomba');
     }
 
+    public function test_panitia_can_edit_and_delete_their_own_lomba_with_string_owner_id(): void
+    {
+        $panitia = User::factory()->panitia()->create();
+        $lomba = Lomba::create([
+            'slug' => 'lomba-panitia-test',
+            'nama' => 'Lomba Panitia Test',
+            'batas_pendaftaran' => '2030-01-01 00:00:00',
+            'cakupan' => 'semua',
+            'status' => 'draft',
+            'dibuat_oleh' => (string) $panitia->id,
+        ]);
+
+        $this->assertSame($panitia->id, $lomba->dibuat_oleh);
+
+        $this->actingAs($panitia)
+            ->get(route('panitia.lomba.index'))
+            ->assertOk()
+            ->assertSee(route('panitia.lomba.edit', $lomba), false)
+            ->assertSee(route('panitia.lomba.destroy', $lomba), false)
+            ->assertSee('class="confirm-dialog"', false)
+            ->assertSee('Tidak, batal')
+            ->assertSee('Ya, hapus');
+
+        $this->actingAs($panitia)
+            ->get(route('panitia.lomba.edit', $lomba))
+            ->assertOk();
+
+        $this->actingAs($panitia)
+            ->delete(route('panitia.lomba.destroy', $lomba))
+            ->assertRedirect(route('panitia.lomba.index'));
+
+        $this->assertDatabaseMissing('lombas', ['id' => $lomba->id]);
+    }
+
     public function test_participant_profile_sidebar_only_shows_edit_profile_history_and_help(): void
     {
         $participant = User::factory()->create();
@@ -180,6 +216,34 @@ class KreasiWargaTest extends TestCase
             ->assertDontSee('Galeri Karya')
             ->assertDontSee('Pemenang')
             ->assertDontSee('<li><form method="post" action="'.route('logout').'"', false);
+    }
+
+    public function test_participant_profile_and_history_links_highlight_the_current_page(): void
+    {
+        $participant = User::factory()->create();
+
+        $this->actingAs($participant)
+            ->get(route('participant.profile'))
+            ->assertOk()
+            ->assertSee('aria-current="page"', false);
+
+        $this->get(route('participant.history'))
+            ->assertOk()
+            ->assertSee('aria-current="page"', false);
+    }
+
+    public function test_panitia_profile_and_history_links_highlight_the_current_page(): void
+    {
+        $panitia = User::factory()->panitia()->create();
+
+        $this->actingAs($panitia)
+            ->get(route('panitia.profile'))
+            ->assertOk()
+            ->assertSee('aria-current="page"', false);
+
+        $this->get(route('panitia.history'))
+            ->assertOk()
+            ->assertSee('aria-current="page"', false);
     }
 
     public function test_competition_choice_sidebar_link_opens_dashboard_competitions(): void
@@ -280,6 +344,19 @@ class KreasiWargaTest extends TestCase
             );
     }
 
+    public function test_participant_dashboard_does_not_show_upcoming_competition(): void
+    {
+        $participant = User::factory()->create();
+
+        $this->actingAs($participant)
+            ->get(route('beranda'))
+            ->assertOk()
+            ->assertDontSee('UPCOMING')
+            ->assertDontSee('comp-upcoming', false)
+            ->assertSee('Notifikasi terbaru')
+            ->assertSee('Riwayat terbaru');
+    }
+
     public function test_participant_sees_closed_competition_without_upload_link(): void
     {
         $participant = User::factory()->create();
@@ -294,16 +371,24 @@ class KreasiWargaTest extends TestCase
 
     public function test_register_then_login_creates_only_participant(): void
     {
+        $rt = Rt::create([
+            'nama' => 'RT 01',
+            'kode' => 'RT01',
+            'aktif' => true,
+        ]);
+
         $this->post('/daftar-akun', [
             'name' => 'Budi Warga',
             'email' => 'budi@example.com',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
+            'rt_id' => $rt->id,
         ])->assertRedirect(route('beranda'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'budi@example.com',
             'role' => User::ROLE_PESERTA,
+            'rt_id' => $rt->id,
         ]);
 
         $this->post('/keluar')->assertRedirect(route('home'));
@@ -311,6 +396,76 @@ class KreasiWargaTest extends TestCase
             'email' => 'budi@example.com',
             'password' => 'rahasia123',
         ])->assertRedirect(route('beranda'));
+    }
+
+    public function test_registration_form_lists_only_active_rts(): void
+    {
+        Rt::create(['nama' => 'RT Aktif', 'kode' => 'RT-A', 'aktif' => true]);
+        Rt::create(['nama' => 'RT Nonaktif', 'kode' => 'RT-N', 'aktif' => false]);
+
+        $this->get(route('signup'))
+            ->assertOk()
+            ->assertSee('RT Aktif')
+            ->assertDontSee('RT Nonaktif');
+    }
+
+    public function test_registration_rejects_inactive_rt(): void
+    {
+        $rt = Rt::create([
+            'nama' => 'RT Nonaktif',
+            'kode' => 'RT-N',
+            'aktif' => false,
+        ]);
+
+        $this->post(route('signup.submit'), [
+            'name' => 'Budi Warga',
+            'email' => 'budi@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'rt_id' => $rt->id,
+        ])->assertSessionHasErrors('rt_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'budi@example.com']);
+    }
+
+    public function test_participant_sees_only_competitions_for_rt_selected_at_registration(): void
+    {
+        $selectedRt = Rt::create(['nama' => 'RT Pilihan', 'kode' => 'RT-P', 'aktif' => true]);
+        $otherRt = Rt::create(['nama' => 'RT Lain', 'kode' => 'RT-L', 'aktif' => true]);
+
+        $selectedCompetition = Lomba::create([
+            'slug' => 'lomba-rt-pilihan',
+            'nama' => 'Lomba RT Pilihan',
+            'batas_pendaftaran' => now()->addDay(),
+            'cakupan' => 'rt',
+            'status' => 'aktif',
+        ]);
+        $selectedCompetition->rts()->attach($selectedRt);
+
+        $otherCompetition = Lomba::create([
+            'slug' => 'lomba-rt-lain',
+            'nama' => 'Lomba RT Lain',
+            'batas_pendaftaran' => now()->addDay(),
+            'cakupan' => 'rt',
+            'status' => 'aktif',
+        ]);
+        $otherCompetition->rts()->attach($otherRt);
+
+        $this->post(route('signup.submit'), [
+            'name' => 'Budi Warga',
+            'email' => 'budi@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'rt_id' => $selectedRt->id,
+        ])->assertRedirect(route('beranda'));
+
+        $this->get(route('beranda'))
+            ->assertOk()
+            ->assertSee('Lomba RT Pilihan')
+            ->assertDontSee('Lomba RT Lain');
+
+        $this->get(route('lomba.register', 'lomba-rt-lain'))
+            ->assertNotFound();
     }
 
     public function test_upload_validates_format_and_size_then_dispatches_detector(): void

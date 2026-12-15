@@ -14,8 +14,8 @@
         @if (request()->routeIs('lomba.register'))
           <li class="subnav-item"><a href="{{ route('lomba.register', request()->route('competition')) }}" aria-current="page"><x-icon name="file" />Form Pendaftaran</a></li>
         @endif
-        <li><a href="{{ route('participant.profile') }}"><x-icon name="user" />Edit Profil</a></li>
-        <li><a href="{{ route('participant.history') }}"><x-icon name="folder" />Riwayat</a></li>
+        <li><a href="{{ route('participant.profile') }}" @if (request()->routeIs('participant.profile*')) aria-current="page" @endif><x-icon name="user" />Edit Profil</a></li>
+        <li><a href="{{ route('participant.history') }}" @if (request()->routeIs('participant.history')) aria-current="page" @endif><x-icon name="folder" />Riwayat</a></li>
       </ul>
     </nav>
     <div class="side-foot">
@@ -55,7 +55,7 @@
                 <a href="{{ route('participant.notifications') }}">Lihat semua</a>
               </div>
               @forelse ($notifications as $notification)
-                <article>
+                <article class="{{ $notification->dibaca ? '' : 'is-unread' }}">
                   <p>{{ $notification->pesan }}</p>
                   <small>{{ $notification->created_at->diffForHumans() }}</small>
                 </article>

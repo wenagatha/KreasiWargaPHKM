@@ -9,6 +9,17 @@
   @csrf
   <x-field name="name" label="Nama" required autocomplete="name" />
   <x-field name="email" type="email" label="Email" required autocomplete="email" />
+  <x-field name="rt_id" type="select" label="RT" required>
+    <option value="">Pilih RT tempat tinggal</option>
+    @foreach ($rts as $rt)
+      <option value="{{ $rt->id }}" @selected((string) old('rt_id') === (string) $rt->id)>
+        {{ $rt->nama }} ({{ $rt->kode }})
+      </option>
+    @endforeach
+  </x-field>
+  @if ($rts->isEmpty())
+    <p class="field-err" role="status">Pilihan RT belum tersedia. Silakan hubungi panitia.</p>
+  @endif
   <x-field name="password" type="password" label="Kata sandi" required autocomplete="new-password" />
   <x-field name="password_confirmation" type="password" label="Ulangi kata sandi" required autocomplete="new-password" />
   <x-button type="submit" class="btn-block">Buat akun <x-icon name="arrow" /></x-button>

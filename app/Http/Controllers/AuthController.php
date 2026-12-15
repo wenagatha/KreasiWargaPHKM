@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Rt;
 use App\Models\User;
 use App\Support\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -28,7 +30,12 @@ class AuthController extends Controller
             return redirect()->route(Auth::user()->isPanitia() ? 'panitia.dashboard' : 'beranda');
         }
 
-        return view('auth.register');
+        return view('auth.register', [
+            'rts' => Rt::query()
+                ->where('aktif', true)
+                ->orderBy('nama')
+                ->get(),
+        ]);
     }
 
     public function register(Request $request): RedirectResponse
@@ -37,6 +44,11 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:120', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'rt_id' => [
+                'required',
+                'integer',
+                Rule::exists('rts', 'id')->where('aktif', true),
+            ],
         ]);
 
         $user = User::create([
@@ -44,9 +56,10 @@ class AuthController extends Controller
             'email' => mb_strtolower(trim($data['email'])),
             'password' => $data['password'],
             'role' => User::ROLE_PESERTA,
+            'rt_id' => $data['rt_id'],
         ]);
 
-        ActivityLog::record($user, 'register', 'Membuat akun peserta.');
+        ActivityLog::record($user, 'register', 'Membuat akun peserta dari '.$user->rt->nama.'.');
         Auth::login($user);
         $request->session()->regenerate();
 

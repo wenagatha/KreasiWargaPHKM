@@ -47,30 +47,45 @@
                     <span class="lomba-upload-icon"><x-icon name="upload" /></span>
                     <strong>Pilih file gambar cover</strong>
                     <small>Kosongkan jika tidak ingin mengganti cover. JPG, JPEG, PNG, atau WebP. Maksimal 5 MB.</small>
-                    <x-field
-                        name="gambar"
-                        type="file"
-                        label="File cover lomba"
-                        accept=".jpg,.jpeg,.png,.webp"
-                    />
+                    <x-field name="gambar" type="file" label="File cover lomba" accept=".jpg,.jpeg,.png,.webp" />
                 </div>
             </section>
 
             <section class="lomba-form-panel">
                 <h2>Jadwal Pendaftaran</h2>
-                <x-field
-                    name="buka_pendaftaran"
-                    type="datetime-local"
-                    label="Waktu buka pendaftaran"
-                    :value="$lomba->buka_pendaftaran?->format('Y-m-d\TH:i')"
-                />
-                <x-field
-                    name="batas_pendaftaran"
-                    type="datetime-local"
-                    label="Batas pendaftaran"
-                    required
-                    :value="$lomba->batas_pendaftaran?->format('Y-m-d\TH:i')"
-                />
+                <div class="schedule-field" data-schedule-field>
+                    <label class="f" for="buka_pendaftaran-display">Waktu buka pendaftaran</label>
+                    <div class="schedule-control">
+                        <input id="buka_pendaftaran-display" class="schedule-date input" type="text" value="{{ $lomba->buka_pendaftaran?->translatedFormat('d M Y') }}" placeholder="Pilih tanggal" readonly>
+                        <select class="schedule-time input" aria-label="Jam buka pendaftaran">
+                            @for ($jam = 0; $jam < 24; $jam++)
+                                @for ($menit = 0; $menit < 60; $menit += 30)
+                                    @php($value = sprintf('%02d:%02d', $jam, $menit))
+                                    <option value="{{ $value }}" @selected($lomba->buka_pendaftaran?->format('H:i') === $value)>{{ $value }}</option>
+                                @endfor
+                            @endfor
+                        </select>
+                        <input type="hidden" name="buka_pendaftaran" data-schedule-value value="{{ old('buka_pendaftaran', $lomba->buka_pendaftaran?->format('Y-m-d\TH:i')) }}">
+                    </div>
+                    @error('buka_pendaftaran') <p class="field-err">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="schedule-field" data-schedule-field>
+                    <label class="f" for="batas_pendaftaran-display">Batas pendaftaran <span aria-hidden="true" style="color:var(--orange-deep)">*</span></label>
+                    <div class="schedule-control">
+                        <input id="batas_pendaftaran-display" class="schedule-date input" type="text" value="{{ $lomba->batas_pendaftaran?->translatedFormat('d M Y') }}" placeholder="Pilih tanggal" readonly required>
+                        <select class="schedule-time input" aria-label="Jam batas pendaftaran">
+                            @for ($jam = 0; $jam < 24; $jam++)
+                                @for ($menit = 0; $menit < 60; $menit += 30)
+                                    @php($value = sprintf('%02d:%02d', $jam, $menit))
+                                    <option value="{{ $value }}" @selected($lomba->batas_pendaftaran?->format('H:i') === $value)>{{ $value }}</option>
+                                @endfor
+                            @endfor
+                        </select>
+                        <input type="hidden" name="batas_pendaftaran" data-schedule-value value="{{ old('batas_pendaftaran', $lomba->batas_pendaftaran?->format('Y-m-d\TH:i')) }}" required>
+                    </div>
+                    @error('batas_pendaftaran') <p class="field-err">{{ $message }}</p> @enderror
+                </div>
             </section>
 
             <section class="lomba-form-panel">
@@ -81,23 +96,14 @@
                 </x-field>
 
                 <div id="pilihan-rt" class="lomba-rt-options" hidden>
-                    <x-field
-                        name="rt_id"
-                        type="select"
-                        label="RT peserta"
-                        :required="old('cakupan', $lomba->cakupan) === 'rt'"
-                    >
+                    <x-field name="rt_id" type="select" label="RT peserta" :required="old('cakupan', $lomba->cakupan) === 'rt'">
                         <option value="">Pilih RT</option>
                         @foreach ($rts as $rt)
-                            <option
-                                value="{{ $rt->id }}"
-                                @selected((string) old('rt_id', $lomba->rts->first()?->id) === (string) $rt->id)
-                            >
+                            <option value="{{ $rt->id }}" @selected((string) old('rt_id', $lomba->rts->first()?->id) === (string) $rt->id)>
                                 {{ $rt->nama }} ({{ $rt->kode }})
                             </option>
                         @endforeach
                     </x-field>
-
                     @if ($rts->isEmpty())
                         <p class="muted">RT aktif untuk akun panitia ini belum ditetapkan.</p>
                     @endif

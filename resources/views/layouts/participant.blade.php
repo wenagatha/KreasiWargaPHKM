@@ -55,7 +55,7 @@
                 <a href="{{ route('participant.notifications') }}">Lihat semua</a>
               </div>
               @forelse ($notifications as $notification)
-                <article>
+                <article class="{{ $notification->dibaca ? '' : 'is-unread' }}">
                   <p>{{ $notification->pesan }}</p>
                   <small>{{ $notification->created_at->diffForHumans() }}</small>
                 </article>

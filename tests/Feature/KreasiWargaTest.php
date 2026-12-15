@@ -315,6 +315,19 @@ class KreasiWargaTest extends TestCase
             );
     }
 
+    public function test_participant_dashboard_does_not_show_upcoming_competition(): void
+    {
+        $participant = User::factory()->create();
+
+        $this->actingAs($participant)
+            ->get(route('beranda'))
+            ->assertOk()
+            ->assertDontSee('UPCOMING')
+            ->assertDontSee('comp-upcoming', false)
+            ->assertSee('Notifikasi terbaru')
+            ->assertSee('Riwayat terbaru');
+    }
+
     public function test_participant_sees_closed_competition_without_upload_link(): void
     {
         $participant = User::factory()->create();

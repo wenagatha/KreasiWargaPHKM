@@ -45,8 +45,42 @@
 
             <section class="lomba-form-panel">
                 <h2>Jadwal Pendaftaran</h2>
-                <x-field name="buka_pendaftaran" type="datetime-local" label="Waktu buka pendaftaran" />
-                <x-field name="batas_pendaftaran" type="datetime-local" label="Batas pendaftaran" required />
+                <div class="schedule-field" data-schedule-field>
+                    <label class="f" for="buka_pendaftaran-display">Waktu buka pendaftaran</label>
+                    <div class="schedule-control">
+                        <input id="buka_pendaftaran-display" class="schedule-date input" type="text" value="{{ old('buka_pendaftaran') ? \Illuminate\Support\Carbon::parse(old('buka_pendaftaran'))->translatedFormat('d M Y') : '' }}" placeholder="Pilih tanggal" readonly>
+                        <select class="schedule-time input" aria-label="Jam buka pendaftaran">
+                            @for ($jam = 0; $jam < 24; $jam++)
+                                @for ($menit = 0; $menit < 60; $menit += 30)
+                                    @php($value = sprintf('%02d:%02d', $jam, $menit))
+                                    <option value="{{ $value }}" @selected(old('buka_pendaftaran') && \Illuminate\Support\Carbon::parse(old('buka_pendaftaran'))->format('H:i') === $value)>
+                                        {{ $value }}
+                                    </option>
+                                @endfor
+                            @endfor
+                        </select>
+                        <input type="hidden" name="buka_pendaftaran" data-schedule-value value="{{ old('buka_pendaftaran') }}">
+                    </div>
+                    @error('buka_pendaftaran') <p class="field-err">{{ $message }}</p> @enderror
+                </div>
+                <div class="schedule-field" data-schedule-field>
+                    <label class="f" for="batas_pendaftaran-display">Batas pendaftaran <span aria-hidden="true" style="color:var(--orange-deep)">*</span></label>
+                    <div class="schedule-control">
+                        <input id="batas_pendaftaran-display" class="schedule-date input" type="text" value="{{ old('batas_pendaftaran') ? \Illuminate\Support\Carbon::parse(old('batas_pendaftaran'))->translatedFormat('d M Y') : '' }}" placeholder="Pilih tanggal" readonly required>
+                        <select class="schedule-time input" aria-label="Jam batas pendaftaran">
+                            @for ($jam = 0; $jam < 24; $jam++)
+                                @for ($menit = 0; $menit < 60; $menit += 30)
+                                    @php($value = sprintf('%02d:%02d', $jam, $menit))
+                                    <option value="{{ $value }}" @selected(old('batas_pendaftaran') && \Illuminate\Support\Carbon::parse(old('batas_pendaftaran'))->format('H:i') === $value)>
+                                        {{ $value }}
+                                    </option>
+                                @endfor
+                            @endfor
+                        </select>
+                        <input type="hidden" name="batas_pendaftaran" data-schedule-value value="{{ old('batas_pendaftaran') }}" required>
+                    </div>
+                    @error('batas_pendaftaran') <p class="field-err">{{ $message }}</p> @enderror
+                </div>
             </section>
 
             <section class="lomba-form-panel">

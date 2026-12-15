@@ -37,20 +37,9 @@ class ParticipantController extends Controller
             ->all();
 
         if ($storedCompetitions !== []) {
-            $upcomingCompetition = collect($storedCompetitions)
-                ->first(fn (array $competition): bool => $competition['status'] === 'Segera dibuka');
-            $competitions = array_values(array_filter(
-                $storedCompetitions,
-                fn (array $competition): bool => $competition['status'] !== 'Segera dibuka',
-            ));
+            $competitions = array_values($storedCompetitions);
         } else {
             $lomba = config('kreasiwarga.lomba');
-            $upcomingCompetition = collect(config('kreasiwarga.pilihan'))
-                ->map(fn (array $competition): array => [
-                    ...$competition,
-                    ...LombaStatus::resolve($competition),
-                ])
-                ->first(fn (array $competition): bool => $competition['status'] === 'Segera dibuka');
             $competitions = [
                 [
                     ...$lomba,
@@ -67,7 +56,6 @@ class ParticipantController extends Controller
             'history' => $user->riwayat()->latest()->limit(5)->get(),
             'showNotificationPopover' => true,
             'competitions' => $competitions,
-            'upcomingCompetition' => $upcomingCompetition,
         ]);
     }
 
@@ -158,6 +146,7 @@ class ParticipantController extends Controller
     public function history(): View
     {
         return view('participant.history', [
+            'user' => Auth::user(),
             'history' => Auth::user()->riwayat()->latest()->paginate(10),
         ]);
     }

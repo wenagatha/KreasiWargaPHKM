@@ -51,32 +51,40 @@
         </div>
       @endif
     @endforeach
-    @if ($upcomingCompetition)
-      <div class="comp comp-upcoming">
-        <div class="body">
-          <span class="eyebrow">UPCOMING</span>
-          <div class="meta">
-            <span><x-icon name="cal" />{{ $upcomingCompetition['date_label'] }}</span>
-            <span><x-icon name="pin" />{{ $upcomingCompetition['lingkup'] }}</span>
-          </div>
-          <span class="cat">{{ $upcomingCompetition['kategori'] }}</span>
-          <h3>{{ $upcomingCompetition['nama'] }}</h3>
-          <p>{{ $upcomingCompetition['deskripsi'] }}</p>
-        </div>
-        <div class="cover">
-          <img src="{{ asset($upcomingCompetition['gambar']) }}" width="768" height="1024" alt="Ilustrasi poster lomba {{ $upcomingCompetition['nama'] }}" loading="lazy">
-        </div>
-      </div>
-    @endif
   </div>
 </section>
 
 <div class="cols">
   <section class="panel"><div class="panel-h"><h2>Notifikasi terbaru</h2><a href="{{ route('participant.notifications') }}">Lihat semua</a></div><div class="panel-b">
-    @forelse ($notifications as $notification)<p>{{ $notification->pesan }} <small>{{ $notification->created_at->diffForHumans() }}</small></p>@empty<p class="muted">Belum ada notifikasi.</p>@endforelse
+    <div class="dashboard-feed">
+    @forelse ($notifications as $notification)
+      <article class="dashboard-feed-item {{ $notification->dibaca ? '' : 'is-unread' }}">
+        <span class="dashboard-feed-icon"><x-icon name="bell" /></span>
+        <div>
+          <p>{{ $notification->pesan }}</p>
+          <small>{{ $notification->created_at?->diffForHumans() ?? '-' }}</small>
+        </div>
+      </article>
+    @empty
+      <p class="muted">Belum ada notifikasi.</p>
+    @endforelse
+    </div>
   </div></section>
   <section class="panel"><div class="panel-h"><h2>Riwayat terbaru</h2><a href="{{ route('participant.history') }}">Lihat semua</a></div><div class="panel-b">
-    @forelse ($history as $item)<p>{{ $item->aksi }} — {{ $item->keterangan }}</p>@empty<p class="muted">Belum ada aktivitas.</p>@endforelse
+    <div class="dashboard-feed">
+    @forelse ($history as $item)
+      <article class="dashboard-feed-item">
+        <span class="dashboard-feed-icon"><x-icon name="folder" /></span>
+        <div>
+          <b>{{ str_replace('_', ' ', ucfirst($item->aksi)) }}</b>
+          <p>{{ $item->keterangan }}</p>
+          <small>{{ $item->created_at?->diffForHumans() ?? '-' }}</small>
+        </div>
+      </article>
+    @empty
+      <p class="muted">Belum ada aktivitas.</p>
+    @endforelse
+    </div>
   </div></section>
 </div>
 @endsection

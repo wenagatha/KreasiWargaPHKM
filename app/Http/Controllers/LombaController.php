@@ -19,7 +19,7 @@ class LombaController extends Controller
     public function index(): View
     {
         return view('panitia.lomba.index', [
-            'lombas' => Lomba::with('pembuat')
+            'lombas' => Lomba::with(['pembuat', 'rts'])
                 ->withCount('karya')
                 ->latest()
                 ->get(),

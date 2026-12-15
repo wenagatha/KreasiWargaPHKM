@@ -8,9 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Hapus aturan unik lama yang berlaku secara global.
-        DB::statement('DROP INDEX IF EXISTS karya_user_id_unique');
-        DB::statement('DROP INDEX IF EXISTS karya_peringkat_unique');
+        DB::statement('ALTER TABLE karya DROP CONSTRAINT IF EXISTS karya_user_id_unique');
+        DB::statement('ALTER TABLE karya DROP CONSTRAINT IF EXISTS karya_peringkat_unique');
 
         // Satu peserta hanya boleh memiliki satu karya
         // dalam lomba yang sama.

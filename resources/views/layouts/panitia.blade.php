@@ -7,21 +7,21 @@
     <nav>
       <p class="grp">Panitia</p>
       <ul>
-        <li><a href="{{ route('panitia.dashboard') }}"><x-icon name="dash" />Dashboard</a></li>
+        <li><a href="{{ route('panitia.dashboard') }}" @if (request()->routeIs('panitia.dashboard')) aria-current="page" @endif><x-icon name="dash" />Dashboard</a></li>
         <li>
-        <a href="{{ route('panitia.lomba.index') }}">
+        <a href="{{ route('panitia.lomba.index') }}" @if (request()->routeIs('panitia.lomba.*')) aria-current="page" @endif>
             <x-icon name="trophy" />
             Kelola Lomba
         </a>
         </li>
-        <li><a href="{{ route('panitia.karya.index') }}"><x-icon name="folder" />Karya Peserta</a></li>
-        <li><a href="{{ route('panitia.detector.index') }}"><x-icon name="eye" />AI Detector</a></li>
-        <li><a href="{{ route('panitia.candidates.index') }}"><x-icon name="star" />Kandidat</a></li>
-        <li><a href="{{ route('panitia.winners.index') }}"><x-icon name="trophy" />Pemenang</a></li>
-        <li><a href="{{ route('panitia.announcements.index') }}"><x-icon name="megaphone" />Pengumuman</a></li>
-        <li><a href="{{ route('panitia.notifications') }}"><x-icon name="bell" />Notifikasi</a></li>
-        <li><a href="{{ route('panitia.history') }}"><x-icon name="folder" />Riwayat</a></li>
-        <li><a href="{{ route('panitia.profile') }}"><x-icon name="user" />Profil</a></li>
+        <li><a href="{{ route('panitia.karya.index') }}" @if (request()->routeIs('panitia.karya.*')) aria-current="page" @endif><x-icon name="folder" />Karya Peserta</a></li>
+        <li><a href="{{ route('panitia.detector.index') }}" @if (request()->routeIs('panitia.detector.*')) aria-current="page" @endif><x-icon name="eye" />AI Detector</a></li>
+        <li><a href="{{ route('panitia.candidates.index') }}" @if (request()->routeIs('panitia.candidates.*')) aria-current="page" @endif><x-icon name="star" />Kandidat</a></li>
+        <li><a href="{{ route('panitia.winners.index') }}" @if (request()->routeIs('panitia.winners.*')) aria-current="page" @endif><x-icon name="trophy" />Pemenang</a></li>
+        <li><a href="{{ route('panitia.announcements.index') }}" @if (request()->routeIs('panitia.announcements.*')) aria-current="page" @endif><x-icon name="megaphone" />Pengumuman</a></li>
+        <li><a href="{{ route('panitia.notifications') }}" @if (request()->routeIs('panitia.notifications')) aria-current="page" @endif><x-icon name="bell" />Notifikasi</a></li>
+        <li><a href="{{ route('panitia.history') }}" @if (request()->routeIs('panitia.history')) aria-current="page" @endif><x-icon name="folder" />Riwayat</a></li>
+        <li><a href="{{ route('panitia.profile') }}" @if (request()->routeIs('panitia.profile*')) aria-current="page" @endif><x-icon name="user" />Profil</a></li>
       </ul>
     </nav>
     <div class="side-foot">

@@ -12,6 +12,9 @@
   @else
     <form method="post" action="{{ route('karya.upload.submit') }}" enctype="multipart/form-data" class="form-stack">
       @csrf
+      @if ($lombaId)
+        <input type="hidden" name="lomba_id" value="{{ old('lomba_id', $lombaId) }}">
+      @endif
       <x-field name="nama_peserta" label="Nama peserta" required value="{{ $work->nama_peserta ?? $authUser->name }}" />
       <x-field name="judul" label="Judul" required value="{{ $work->judul ?? '' }}" />
       <x-field name="deskripsi" type="textarea" label="Deskripsi" required rows="4" value="{{ $work->deskripsi ?? '' }}" />

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Lomba;
 use App\Models\Rt;
+use App\Support\BerkasStorage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use RuntimeException;
 
 class LombaController extends Controller
 {
@@ -34,10 +34,10 @@ class LombaController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, BerkasStorage $storage): RedirectResponse
     {
         $validated = $this->validateLomba($request);
-        $coverPath = $this->storeCover($request);
+        $coverPath = $this->storeCover($request, $storage);
 
         DB::transaction(function () use ($validated, $coverPath): void {
             $lomba = Lomba::create([
@@ -77,13 +77,13 @@ class LombaController extends Controller
         ]);
     }
 
-    public function update(Request $request, Lomba $lomba): RedirectResponse
+    public function update(Request $request, Lomba $lomba, BerkasStorage $storage): RedirectResponse
     {
         $this->authorizeOwner($lomba);
 
         $validated = $this->validateLomba($request);
         $oldCoverPath = $lomba->gambar;
-        $coverPath = $this->storeCover($request);
+        $coverPath = $this->storeCover($request, $storage);
 
         DB::transaction(function () use ($validated, $lomba, $coverPath): void {
             $lomba->update([
@@ -108,7 +108,7 @@ class LombaController extends Controller
         });
 
         if ($coverPath !== null) {
-            $this->deleteCover($oldCoverPath);
+            $this->deleteCover($oldCoverPath, $storage);
         }
 
         return redirect()
@@ -116,7 +116,7 @@ class LombaController extends Controller
             ->with('success', 'Lomba berhasil diperbarui.');
     }
 
-    public function destroy(Lomba $lomba): RedirectResponse
+    public function destroy(Lomba $lomba, BerkasStorage $storage): RedirectResponse
     {
         $this->authorizeOwner($lomba);
 
@@ -129,7 +129,7 @@ class LombaController extends Controller
 
         $coverPath = $lomba->gambar;
         $lomba->delete();
-        $this->deleteCover($coverPath);
+        $this->deleteCover($coverPath, $storage);
 
         return redirect()
             ->route('panitia.lomba.index')
@@ -194,27 +194,32 @@ class LombaController extends Controller
         return $query->orderBy('nama')->get();
     }
 
-    private function storeCover(Request $request): ?string
+    private function storeCover(Request $request, BerkasStorage $storage): ?string
     {
         if (! $request->hasFile('gambar')) {
             return null;
         }
 
-        $path = $request->file('gambar')->storePublicly('lomba-covers', 'public');
-
-        if (! is_string($path)) {
-            throw new RuntimeException('Gagal menyimpan cover lomba.');
-        }
-
-        return 'storage/'.$path;
+        return $storage->store($request->file('gambar'), 'cover');
     }
 
-    private function deleteCover(?string $gambar): void
+    private function deleteCover(?string $gambar, BerkasStorage $storage): void
     {
-        if (! is_string($gambar) || ! preg_match('#^storage/lomba-covers/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$#i', $gambar)) {
+        if (! is_string($gambar) || $gambar === '') {
             return;
         }
 
-        Storage::disk('public')->delete(substr($gambar, strlen('storage/')));
+        // File cover baru yang tersimpan di Supabase Storage.
+        if (preg_match('#^cover/[a-f0-9]{32}\.(jpg|jpeg|png|webp)$#i', $gambar)) {
+            $storage->delete($gambar);
+
+            return;
+        }
+
+        // File cover lama yang masih tersimpan di disk lokal.
+        if (preg_match('#^storage/lomba-covers/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$#i', $gambar)) {
+            Storage::disk('public')
+                ->delete(substr($gambar, strlen('storage/')));
+        }
     }
 }

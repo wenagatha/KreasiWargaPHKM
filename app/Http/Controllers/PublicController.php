@@ -10,7 +10,7 @@ use App\Support\BerkasStorage;
 use App\Support\LombaStatus;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PublicController extends Controller
 {
@@ -54,7 +54,7 @@ class PublicController extends Controller
         ]);
     }
 
-    public function lombaCover(Lomba $lomba, BerkasStorage $storage): BinaryFileResponse
+    public function lombaCover(Lomba $lomba, BerkasStorage $storage): StreamedResponse
     {
         abort_unless($lomba->gambar, 404);
 
@@ -72,7 +72,7 @@ class PublicController extends Controller
         ]);
     }
 
-    public function poster(Karya $karya, BerkasStorage $storage): BinaryFileResponse
+    public function poster(Karya $karya, BerkasStorage $storage): StreamedResponse
     {
         $user = Auth::user();
         abort_unless(
@@ -84,7 +84,7 @@ class PublicController extends Controller
         return $storage->stream($karya->file_poster);
     }
 
-    public function profilePhoto(User $user, BerkasStorage $storage): BinaryFileResponse
+    public function profilePhoto(User $user, BerkasStorage $storage): StreamedResponse
     {
         abort_unless($user->foto_profil, 404);
 

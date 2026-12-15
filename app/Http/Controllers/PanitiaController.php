@@ -169,7 +169,7 @@ class PanitiaController extends Controller
         );
 
         $karya->update(['ai_status' => 'menunggu']);
-        CheckPosterWithDetector::dispatch($karya->id, $storage->absolutePath($karya->file_poster));
+        CheckPosterWithDetector::dispatch($karya->id, $karya->file_poster);
         ActivityLog::record(Auth::user(), 'cek_ai_ulang', 'Mengulang AI Detector untuk '.$karya->judul.'.');
 
         return redirect()->route('panitia.detector.index')->with('success', 'Pemeriksaan AI dijadwalkan ulang.');

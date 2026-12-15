@@ -21,7 +21,7 @@
     <p class="muted">{{ $user->email }}</p>
     <div class="mini">
       <div><strong>{{ $user->created_at?->translatedFormat('M Y') ?? '-' }}</strong>Bergabung</div>
-      <div><strong>{{ $user->karya ? 1 : 0 }}</strong>Karya</div>
+      <div><strong>{{ $user->karya_count }}</strong>Karya</div>
     </div>
   </aside>
 

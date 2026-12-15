@@ -6,7 +6,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -64,9 +63,9 @@ class User extends Authenticatable
         return $this->aktif && ($this->isPanitia() || $this->isRw());
     }
 
-    public function karya(): HasOne
+    public function karya(): HasMany
     {
-        return $this->hasOne(Karya::class);
+        return $this->hasMany(Karya::class);
     }
 
     public function rt(): BelongsTo

@@ -8,31 +8,23 @@ use App\Models\Lomba;
 use App\Models\Notifikasi;
 use App\Models\Rt;
 use App\Models\User;
+use App\Support\BerkasStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class KreasiWargaTest extends TestCase
 {
     use RefreshDatabase;
 
-    private string $uploads;
-
     protected function setUp(): void
     {
         parent::setUp();
-        $this->uploads = sys_get_temp_dir().'/kreasiwarga-'.uniqid();
-        config(['kreasiwarga.upload_path' => $this->uploads]);
-    }
-
-    protected function tearDown(): void
-    {
-        File::deleteDirectory($this->uploads);
-        parent::tearDown();
+        Storage::fake('s3');
     }
 
     public function test_public_pages_render(): void
@@ -354,6 +346,31 @@ class KreasiWargaTest extends TestCase
             ->assertSee('Status Lomba');
     }
 
+    public function test_panitia_cover_upload_is_stored_in_s3_and_shown_on_landing(): void
+    {
+        $panitia = User::factory()->panitia()->create();
+
+        $this->actingAs($panitia)
+            ->post(route('panitia.lomba.store'), [
+                'nama' => 'Lomba Cover S3',
+                'batas_pendaftaran' => now()->addDay()->toDateTimeString(),
+                'cakupan' => 'semua',
+                'status' => 'aktif',
+                'gambar' => UploadedFile::fake()->create('cover.png', 100, 'image/png'),
+            ])
+            ->assertRedirect(route('panitia.lomba.index'));
+
+        $lomba = Lomba::where('nama', 'Lomba Cover S3')->firstOrFail();
+        Storage::disk('s3')->assertExists($lomba->gambar);
+
+        $coverUrl = route('lomba.cover', $lomba);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('src="'.$coverUrl.'"', false);
+
+        $this->get($coverUrl)->assertOk();
+    }
+
     public function test_panitia_can_edit_and_delete_their_own_lomba_with_string_owner_id(): void
     {
         $panitia = User::factory()->panitia()->create();
@@ -505,7 +522,7 @@ class KreasiWargaTest extends TestCase
 
         $participant->refresh();
         $this->assertNotNull($participant->foto_profil);
-        $this->assertFileExists($this->uploads.'/'.$participant->foto_profil);
+        Storage::disk('s3')->assertExists($participant->foto_profil);
 
         $this->actingAs($participant)
             ->get(route('beranda'))
@@ -657,6 +674,96 @@ class KreasiWargaTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_competition_counts_match_submitted_participants_on_public_and_panitia_pages(): void
+    {
+        Queue::fake();
+        $firstCompetition = Lomba::create([
+            'slug' => 'lomba-hitung-peserta-pertama',
+            'nama' => 'Lomba Peserta Pertama',
+            'batas_pendaftaran' => now()->addDay(),
+            'cakupan' => 'semua',
+            'status' => 'aktif',
+        ]);
+        $secondCompetition = Lomba::create([
+            'slug' => 'lomba-hitung-peserta-kedua',
+            'nama' => 'Lomba Peserta Kedua',
+            'batas_pendaftaran' => now()->addDays(2),
+            'cakupan' => 'semua',
+            'status' => 'aktif',
+        ]);
+        $firstParticipant = User::factory()->create();
+        $secondParticipant = User::factory()->create();
+
+        $submitWork = function (User $participant, Lomba $competition): void {
+            $this->actingAs($participant)
+                ->get(route('lomba.register', $competition->slug))
+                ->assertOk()
+                ->assertSee('name="lomba_id" value="'.$competition->id.'"', false);
+
+            $this->post(route('karya.upload.submit'), [
+                'lomba_id' => $competition->id,
+                'nama_peserta' => $participant->name,
+                'judul' => 'Poster '.$competition->nama,
+                'deskripsi' => 'Karya tentang lingkungan.',
+                'poster' => UploadedFile::fake()->create('poster.png', 100, 'image/png'),
+            ])->assertRedirect(route('beranda'));
+        };
+
+        $submitWork($firstParticipant, $firstCompetition);
+        $submitWork($firstParticipant, $secondCompetition);
+        $submitWork($secondParticipant, $firstCompetition);
+
+        $this->assertDatabaseCount('karya', 3);
+        $this->assertDatabaseHas('karya', [
+            'user_id' => $firstParticipant->id,
+            'lomba_id' => $firstCompetition->id,
+        ]);
+        $this->assertDatabaseHas('karya', [
+            'user_id' => $firstParticipant->id,
+            'lomba_id' => $secondCompetition->id,
+        ]);
+        Queue::assertPushed(CheckPosterWithDetector::class, 3);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('2 peserta')
+            ->assertSee('1 peserta');
+
+        $panitia = User::factory()->panitia()->create();
+        $this->actingAs($panitia)
+            ->get(route('panitia.lomba.index'))
+            ->assertOk()
+            ->assertSee('<strong>2</strong>', false)
+            ->assertSee('<strong>1</strong>', false);
+    }
+
+    public function test_participant_cannot_submit_work_to_a_competition_outside_their_rt(): void
+    {
+        $participantRt = Rt::create(['nama' => 'RT Peserta', 'kode' => 'RT-P', 'aktif' => true]);
+        $competitionRt = Rt::create(['nama' => 'RT Lomba', 'kode' => 'RT-L', 'aktif' => true]);
+        $competition = Lomba::create([
+            'slug' => 'lomba-rt-lain',
+            'nama' => 'Lomba RT Lain',
+            'batas_pendaftaran' => now()->addDay(),
+            'cakupan' => 'rt',
+            'status' => 'aktif',
+        ]);
+        $competition->rts()->attach($competitionRt);
+        $participant = User::factory()->create(['rt_id' => $participantRt->id]);
+
+        $this->actingAs($participant)
+            ->post(route('karya.upload.submit'), [
+                'lomba_id' => $competition->id,
+                'nama_peserta' => $participant->name,
+                'judul' => 'Poster Warga',
+                'deskripsi' => 'Karya tentang lingkungan.',
+                'poster' => UploadedFile::fake()->create('poster.png', 100, 'image/png'),
+            ])
+            ->assertSessionHasErrors('lomba_id');
+
+        $this->assertDatabaseMissing('karya', ['user_id' => $participant->id]);
+    }
+
     public function test_upload_validates_format_and_size_then_dispatches_detector(): void
     {
         Queue::fake();
@@ -694,6 +801,8 @@ class KreasiWargaTest extends TestCase
             'judul' => 'Poster Hijau',
             'status' => Karya::STATUS_MENUNGGU,
         ]);
+        $work = Karya::where('user_id', $participant->id)->firstOrFail();
+        Storage::disk('s3')->assertExists($work->file_poster);
         Queue::assertPushed(CheckPosterWithDetector::class);
     }
 
@@ -740,11 +849,10 @@ class KreasiWargaTest extends TestCase
             'status' => Karya::STATUS_MENUNGGU,
             'ai_status' => 'menunggu',
         ]);
-        $path = $this->uploads.'/poster/'.basename($work->file_poster);
-        File::ensureDirectoryExists(dirname($path));
-        file_put_contents($path, 'poster');
+        Storage::disk('s3')->put($work->file_poster, 'poster');
 
-        (new CheckPosterWithDetector($work->id, $path))->handle();
+        (new CheckPosterWithDetector($work->id, $work->file_poster))
+            ->handle(app(BerkasStorage::class));
 
         $this->assertDatabaseHas('karya', [
             'id' => $work->id,
@@ -760,11 +868,11 @@ class KreasiWargaTest extends TestCase
         $owner = User::factory()->create();
         $other = User::factory()->create();
         $name = bin2hex(random_bytes(16)).'.png';
-        File::ensureDirectoryExists($this->uploads.'/poster');
-        file_put_contents($this->uploads.'/poster/'.$name, 'poster');
+        $posterPath = 'poster/'.$name;
+        Storage::disk('s3')->put($posterPath, 'poster');
         $work = Karya::factory()->create([
             'user_id' => $owner->id,
-            'file_poster' => 'poster/'.$name,
+            'file_poster' => $posterPath,
             'status' => Karya::STATUS_MENUNGGU,
         ]);
 

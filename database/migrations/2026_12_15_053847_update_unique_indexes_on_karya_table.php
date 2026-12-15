@@ -8,8 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement('ALTER TABLE karya DROP CONSTRAINT IF EXISTS karya_user_id_unique');
-        DB::statement('ALTER TABLE karya DROP CONSTRAINT IF EXISTS karya_peringkat_unique');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('DROP INDEX IF EXISTS karya_user_id_unique');
+            DB::statement('DROP INDEX IF EXISTS karya_peringkat_unique');
+        } else {
+            DB::statement('ALTER TABLE karya DROP CONSTRAINT IF EXISTS karya_user_id_unique');
+            DB::statement('ALTER TABLE karya DROP CONSTRAINT IF EXISTS karya_peringkat_unique');
+        }
 
         // Satu peserta hanya boleh memiliki satu karya
         // dalam lomba yang sama.

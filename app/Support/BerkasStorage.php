@@ -2,55 +2,98 @@
 
 namespace App\Support;
 
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\File;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BerkasStorage
 {
+    private function disk(): FilesystemAdapter
+    {
+        return Storage::disk('s3');
+    }
+
+    private function validPath(string $path): bool
+    {
+        return (bool) preg_match(
+            '#^(poster|foto|cover)/[a-f0-9]{32}\.(jpg|jpeg|png|webp)$#i',
+            $path
+        );
+    }
+
     public function store(UploadedFile $file, string $folder): string
     {
-        abort_unless(in_array($folder, ['poster', 'foto', 'cover'], true), 404);
+        abort_unless(
+            in_array($folder, ['poster', 'foto', 'cover'], true),
+            404
+        );
 
-        $name = bin2hex(random_bytes(16)).'.'.strtolower($file->getClientOriginalExtension());
-        $directory = $this->basePath().DIRECTORY_SEPARATOR.$folder;
-        File::ensureDirectoryExists($directory);
-        $file->move($directory, $name);
+        $extension = strtolower($file->getClientOriginalExtension());
+        $name = bin2hex(random_bytes(16)).'.'.$extension;
+        $path = $folder.'/'.$name;
 
-        return $folder.'/'.$name;
+        $uploaded = $this->disk()->putFileAs(
+            $folder,
+            $file,
+            $name
+        );
+
+        if ($uploaded === false) {
+            throw new RuntimeException(
+                'Gagal mengunggah file ke Supabase Storage.'
+            );
+        }
+
+        return $path;
     }
 
     public function delete(string $relativePath): void
     {
-        File::delete($this->absolutePath($relativePath));
+        abort_unless($this->validPath($relativePath), 404);
+
+        if (! $this->disk()->delete($relativePath)) {
+            throw new RuntimeException('Gagal menghapus file dari Supabase Storage.');
+        }
     }
 
-    public function stream(string $relativePath): BinaryFileResponse
+    public function stream(string $relativePath): StreamedResponse
     {
-        $path = $this->absolutePath($relativePath);
-        abort_unless(is_file($path), 404);
+        abort_unless($this->validPath($relativePath), 404);
 
-        return response()->file($path, [
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, max-age=3600',
-        ]);
+        abort_unless($this->disk()->exists($relativePath), 404);
+
+        return response()->stream(
+            function () use ($relativePath): void {
+                $stream = $this->disk()->readStream($relativePath);
+
+                if ($stream === false) {
+                    abort(404);
+                }
+
+                try {
+                    fpassthru($stream);
+                } finally {
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                }
+            },
+            200,
+            [
+                'Content-Type' => $this->disk()->mimeType($relativePath)
+                    ?: 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, max-age=3600',
+            ]
+        );
     }
 
-    public function absolutePath(string $relativePath): string
+    public function getContents(string $relativePath): string
     {
-        abort_unless(preg_match(
-            '#^(poster|foto|cover)/[a-f0-9]{32}\.(jpg|jpeg|png|webp)$#i',
-            $relativePath,
-        ), 404);
+        abort_unless($this->validPath($relativePath), 404);
 
-        $folder = explode('/', $relativePath, 2)[0];
-        $name = basename($relativePath);
-
-        return $this->basePath().DIRECTORY_SEPARATOR.$folder.DIRECTORY_SEPARATOR.$name;
-    }
-
-    private function basePath(): string
-    {
-        return (string) config('kreasiwarga.upload_path');
+        return $this->disk()->get($relativePath);
     }
 }

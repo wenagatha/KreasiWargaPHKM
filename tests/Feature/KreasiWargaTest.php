@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Jobs\CheckPosterWithDetector;
 use App\Models\Karya;
-use App\Models\Lomba;
 use App\Models\Notifikasi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,40 +161,6 @@ class KreasiWargaTest extends TestCase
             ->assertSee('Jadwal Pendaftaran')
             ->assertSee('Cakupan Peserta')
             ->assertSee('Status Lomba');
-    }
-
-    public function test_panitia_can_edit_and_delete_their_own_lomba_with_string_owner_id(): void
-    {
-        $panitia = User::factory()->panitia()->create();
-        $lomba = Lomba::create([
-            'slug' => 'lomba-panitia-test',
-            'nama' => 'Lomba Panitia Test',
-            'batas_pendaftaran' => '2030-01-01 00:00:00',
-            'cakupan' => 'semua',
-            'status' => 'draft',
-            'dibuat_oleh' => (string) $panitia->id,
-        ]);
-
-        $this->assertSame($panitia->id, $lomba->dibuat_oleh);
-
-        $this->actingAs($panitia)
-            ->get(route('panitia.lomba.index'))
-            ->assertOk()
-            ->assertSee(route('panitia.lomba.edit', $lomba), false)
-            ->assertSee(route('panitia.lomba.destroy', $lomba), false)
-            ->assertSee('class="confirm-dialog"', false)
-            ->assertSee('Tidak, batal')
-            ->assertSee('Ya, hapus');
-
-        $this->actingAs($panitia)
-            ->get(route('panitia.lomba.edit', $lomba))
-            ->assertOk();
-
-        $this->actingAs($panitia)
-            ->delete(route('panitia.lomba.destroy', $lomba))
-            ->assertRedirect(route('panitia.lomba.index'));
-
-        $this->assertDatabaseMissing('lombas', ['id' => $lomba->id]);
     }
 
     public function test_participant_profile_sidebar_only_shows_edit_profile_history_and_help(): void

@@ -33,7 +33,6 @@ class Lomba extends Model
             'buka_pendaftaran' => 'datetime',
             'batas_pendaftaran' => 'datetime',
             'ketentuan' => 'array',
-            'dibuat_oleh' => 'integer',
         ];
     }
 

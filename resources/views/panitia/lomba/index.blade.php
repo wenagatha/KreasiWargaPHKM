@@ -69,37 +69,16 @@
                         @if ($lomba->dibuat_oleh === auth()->id())
                             <a href="{{ route('panitia.lomba.edit', $lomba) }}">Edit</a>
 
-                            <button
-                                type="button"
-                                onclick="document.getElementById('hapus-lomba-{{ $lomba->id }}').showModal()"
+                            <form
+                                method="POST"
+                                action="{{ route('panitia.lomba.destroy', $lomba) }}"
+                                onsubmit="return confirm('Yakin ingin menghapus lomba ini?')"
+                                style="display:inline"
                             >
-                                Hapus
-                            </button>
-
-                            <dialog
-                                id="hapus-lomba-{{ $lomba->id }}"
-                                class="confirm-dialog"
-                                aria-labelledby="hapus-lomba-title-{{ $lomba->id }}"
-                                aria-describedby="hapus-lomba-desc-{{ $lomba->id }}"
-                                onclick="if (event.target === this) this.close()"
-                            >
-                                <form method="POST" action="{{ route('panitia.lomba.destroy', $lomba) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <div class="confirm-body">
-                                        <h2 id="hapus-lomba-title-{{ $lomba->id }}">Hapus lomba?</h2>
-                                        <p id="hapus-lomba-desc-{{ $lomba->id }}">
-                                            Yakin ingin menghapus lomba <strong>{{ $lomba->nama }}</strong>? Tindakan ini tidak dapat dibatalkan.
-                                        </p>
-                                        <div class="confirm-actions">
-                                            <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">
-                                                Tidak, batal
-                                            </button>
-                                            <button type="submit" class="btn confirm-yes">Ya, hapus</button>
-                                        </div>
-                                    </div>
-                                </form>
-                            </dialog>
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit">Hapus</button>
+                            </form>
                         @else
                             <span class="muted">Hanya bisa dilihat</span>
                         @endif

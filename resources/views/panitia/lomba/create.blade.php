@@ -95,7 +95,7 @@
                         <option value="">Pilih RT</option>
                         @foreach ($rts as $rt)
                             <option value="{{ $rt->id }}" @selected((string) old('rt_id') === (string) $rt->id)>
-                                {{ $rt->nama }} ({{ $rt->kode }})
+                                {{ $rt->nama }}@if ($rt->kode !== $rt->nama) ({{ $rt->kode }})@endif
                             </option>
                         @endforeach
                     </x-field>

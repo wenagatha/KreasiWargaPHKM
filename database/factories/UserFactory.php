@@ -30,6 +30,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => User::ROLE_PESERTA,
+            'aktif' => true,
             'foto_profil' => null,
             'remember_token' => Str::random(10),
         ];
@@ -49,6 +50,13 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => User::ROLE_PANITIA,
+        ]);
+    }
+
+    public function rw(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_RW,
         ]);
     }
 }

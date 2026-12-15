@@ -2,10 +2,10 @@
 
 @section('body')
 <div class="app">
-  <aside class="side admin" aria-label="Menu panitia">
+  <aside class="side admin" aria-label="Menu {{ $authUser->isRw() ? 'pengurus RW' : 'panitia' }}">
     <x-logo :href="route('home')" />
     <nav>
-      <p class="grp">Panitia</p>
+      <p class="grp">{{ $authUser->isRw() ? 'Pengurus RW' : 'Panitia' }}</p>
       <ul>
         <li><a href="{{ route('panitia.dashboard') }}" @if (request()->routeIs('panitia.dashboard')) aria-current="page" @endif><x-icon name="dash" />Dashboard</a></li>
         <li>
@@ -22,6 +22,9 @@
         <li><a href="{{ route('panitia.notifications') }}" @if (request()->routeIs('panitia.notifications')) aria-current="page" @endif><x-icon name="bell" />Notifikasi</a></li>
         <li><a href="{{ route('panitia.history') }}" @if (request()->routeIs('panitia.history')) aria-current="page" @endif><x-icon name="folder" />Riwayat</a></li>
         <li><a href="{{ route('panitia.profile') }}" @if (request()->routeIs('panitia.profile*')) aria-current="page" @endif><x-icon name="user" />Profil</a></li>
+        @if ($authUser->isRw())
+          <li><a href="{{ route('panitia.staff.index') }}" @if (request()->routeIs('panitia.staff.*')) aria-current="page" @endif><x-icon name="users" />Kelola Panitia</a></li>
+        @endif
       </ul>
     </nav>
     <div class="side-foot">

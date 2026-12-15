@@ -3,7 +3,7 @@
 @section('body')
 @php
   $profileRoute = $authUser
-    ? ($authUser->isPanitia() ? route('panitia.profile') : route('participant.profile'))
+    ? ($authUser->hasPanitiaAccess() ? route('panitia.profile') : route('participant.profile'))
     : route('login');
 @endphp
 <header class="pnav landing-pnav">
@@ -17,7 +17,7 @@
         <div class="notification-sheet" data-notification-sheet hidden>
           <div class="notification-sheet-head">
             <h2>Notifikasi</h2>
-            @if ($authUser->isPanitia())
+            @if ($authUser->hasPanitiaAccess())
               <a href="{{ route('panitia.notifications') }}">Lihat semua</a>
             @else
               <a href="{{ route('participant.notifications') }}">Lihat semua</a>
@@ -31,7 +31,7 @@
           @empty
             <p class="muted">Belum ada notifikasi.</p>
           @endforelse
-          @if ($publicNotifications->isNotEmpty() && ! $authUser->isPanitia())
+          @if ($publicNotifications->isNotEmpty() && ! $authUser->hasPanitiaAccess())
               <form method="post" action="{{ route('participant.notifications.read') }}">
               @csrf
               <button type="submit" class="notification-read">Tandai semua dibaca</button>
@@ -76,7 +76,7 @@
       <div><h4>Jelajahi</h4><ul><li><a href="{{ route('gallery.index') }}">Galeri Karya</a></li><li><a href="{{ route('winners.index') }}">Pemenang</a></li><li><a href="{{ route('announcements.index') }}">Pengumuman</a></li></ul></div>
       <div><h4>Akun</h4><ul>
         @if ($authUser)
-          <li><a href="{{ $authUser->isPanitia() ? route('panitia.dashboard') : route('beranda') }}">Dashboard</a></li>
+          <li><a href="{{ $authUser->hasPanitiaAccess() ? route('panitia.dashboard') : route('beranda') }}">Dashboard</a></li>
         @else
           <li><a href="{{ route('login') }}">Masuk</a></li><li><a href="{{ route('signup') }}">Daftar</a></li>
         @endif

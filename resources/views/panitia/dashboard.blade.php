@@ -1,6 +1,6 @@
 @extends('layouts.panitia')
 
-@section('title', 'Dashboard panitia')
+@section('title', $authUser->isRw() ? 'Dashboard RW' : 'Dashboard panitia')
 
 @section('content')
 @php
@@ -37,7 +37,7 @@
   }
 @endphp
 
-<x-page-header eyebrow="Panitia" title="Monitoring & Tinjauan Karya" text="Pantau statistik unggahan dan evaluasi karya peserta kompetisi." />
+<x-page-header :eyebrow="$authUser->isRw() ? 'Pengurus RW' : 'Panitia'" title="Monitoring & Tinjauan Karya" text="Pantau statistik unggahan dan evaluasi karya peserta kompetisi." />
 
 <section class="monitor-stats">
   <article class="monitor-stat">

@@ -15,7 +15,7 @@ class KreasiWargaLocalSeeder extends Seeder
         }
 
         $users = [
-            ['panitia@example.com', 'Panitia KreasiWarga', User::ROLE_PANITIA],
+            ['panitia@example.com', 'Panitia KreasiWarga', User::ROLE_RW],
             ['peserta1@example.com', 'Peserta Satu', User::ROLE_PESERTA],
             ['peserta2@example.com', 'Peserta Dua', User::ROLE_PESERTA],
         ];

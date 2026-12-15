@@ -11,6 +11,7 @@
       <p class="grp">Menu peserta</p>
       <ul>
         <li><a href="{{ route('beranda') }}" @if (request()->routeIs('beranda')) aria-current="page" @endif><x-icon name="flag" />Kompetisi pilihan</a></li>
+        <li><a href="{{ route('announcements.index') }}" @if (request()->routeIs('announcements.index')) aria-current="page" @endif><x-icon name="star" />Pengumuman</a></li>
         @if (request()->routeIs('lomba.register'))
           <li class="subnav-item"><a href="{{ route('lomba.register', request()->route('competition')) }}" aria-current="page"><x-icon name="file" />Form Pendaftaran</a></li>
         @endif
@@ -41,7 +42,7 @@
   </aside>
 
   <div style="min-width:0">
-    <header class="topbar">
+    <header class="topbar topbar-end">
       <div class="right">
         @if ($showNotificationPopover ?? false)
           <div class="notification-popover" data-notification-popover>

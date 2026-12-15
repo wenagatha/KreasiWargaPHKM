@@ -13,11 +13,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
+use App\Models\Pengumuman;
 
 class ParticipantController extends Controller
 {
     public function dashboard(): View
-    {
+    {   
         $user = Auth::user();
         $storedCompetitions = Lomba::tampil()
             ->untukRt($user->rt_id)
@@ -54,6 +55,12 @@ class ParticipantController extends Controller
             'work' => $user->karya,
             'notifications' => $user->notifikasi()->latest()->limit(4)->get(),
             'history' => $user->riwayat()->latest()->limit(5)->get(),
+            'announcements' => Pengumuman::where('dipublikasi', true)
+                ->orderByDesc('disematkan')
+                ->latest()
+                ->limit(3)
+                ->get(),
+            'showNotificationPopover' => true,
             'showNotificationPopover' => true,
             'competitions' => $competitions,
         ]);

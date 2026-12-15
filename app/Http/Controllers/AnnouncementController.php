@@ -28,6 +28,10 @@ class AnnouncementController extends Controller
                 ->withQueryString(),
             'category' => $category,
             'categories' => $categories,
+            'categoryCounts' => Pengumuman::where('dipublikasi', true)
+                ->selectRaw('kategori, count(*) as total')
+                ->groupBy('kategori')
+                ->pluck('total', 'kategori'),
         ]);
     }
 }

@@ -382,6 +382,10 @@
   .topbar .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--navy-soft)}
   .topbar .search input{padding-left:38px}
   .topbar .right{display:flex;align-items:center;gap:12px}
+  .topbar-end .right{flex:1}
+  .topbar-end .who{margin-left:auto;text-align:right}
+  .topbar-end .avatar{order:3}
+.topbar-end .notification-sheet{left:0;right:auto}
   .iconbtn{position:relative;width:40px;height:40px;border-radius:10px;border:2px solid var(--navy);display:grid;place-items:center;background:var(--white)}
   .iconbtn svg{width:18px;height:18px}
   .iconbtn .pip{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--orange);border:2px solid var(--white)}

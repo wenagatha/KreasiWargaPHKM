@@ -54,6 +54,30 @@
   </div>
 </section>
 
+@php($annCategories = ['umum' => 'Umum', 'jadwal' => 'Jadwal', 'hasil' => 'Hasil lomba'])
+<section class="panel" aria-labelledby="dashboard-ann-title">
+  <div class="panel-h">
+    <h2 id="dashboard-ann-title">Pengumuman terbaru</h2>
+    <a href="{{ route('announcements.index') }}">Lihat semua</a>
+  </div>
+  @forelse ($announcements as $item)
+    <article @class(['ann', 'pinned' => $item->disematkan])>
+      <div class="date" aria-hidden="true"><small>{{ $item->created_at->translatedFormat('M') }}</small><b>{{ $item->created_at->format('d') }}</b></div>
+      <div>
+        @if ($item->disematkan)<span class="badge b-soon" style="margin-bottom:8px">Disematkan</span>@endif
+        <h3>{{ $item->judul }}</h3>
+        <p>{{ \Illuminate\Support\Str::limit($item->isi, 140) }}</p>
+        <div class="m">
+          <span @class(['badge', 'b-ok' => $item->kategori === 'hasil', 'b-review' => $item->kategori === 'jadwal', 'b-draft' => $item->kategori === 'umum'])>{{ $annCategories[$item->kategori] ?? 'Umum' }}</span>
+          <span>{{ $item->penulis ?: 'Panitia' }} · <time datetime="{{ $item->created_at->toDateString() }}">{{ $item->created_at->translatedFormat('j F Y') }}</time></span>
+        </div>
+      </div>
+    </article>
+  @empty
+    <div class="panel-b"><p class="muted">Belum ada pengumuman.</p></div>
+  @endforelse
+</section>
+
 <div class="cols">
   <section class="panel"><div class="panel-h"><h2>Notifikasi terbaru</h2><a href="{{ route('participant.notifications') }}">Lihat semua</a></div><div class="panel-b">
     <div class="dashboard-feed">

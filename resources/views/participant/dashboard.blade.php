@@ -26,7 +26,7 @@
         <div class="comp comp-featured">
       @endif
         <div class="cover">
-          <img src="{{ asset($competition['gambar']) }}" width="768" height="1024" alt="Ilustrasi poster lomba {{ $competition['nama'] }}" loading="lazy">
+          <img src="{{ $competition['gambar'] }}" width="768" height="1024" alt="Ilustrasi poster lomba {{ $competition['nama'] }}" loading="lazy">
           <span class="badge {{ $competition['status_class'] }}">{{ $competition['status'] }}</span>
         </div>
         <div class="body">

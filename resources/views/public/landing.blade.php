@@ -117,7 +117,7 @@
         @endif
           <div class="cover">
             <img
-                src="{{ asset($competition['gambar']) }}"
+                src="{{($competition['gambar']) }}"
                 width="768"
                 height="1024"
                 alt="Ilustrasi poster lomba {{ $competition['nama'] }}"
